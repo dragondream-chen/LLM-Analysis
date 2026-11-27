@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="DeepSeek-V4.1-Flash 在 Ascend A5 上的 Prefill、Decode 算子组图、设备耗时与按 shape 计算的 MFU、MBU。">
+  <title>DeepSeek-V4.1-Flash · A5 算子分析</title>
+  <link rel="stylesheet" href="src/dsv41-a5.css">
+  <link rel="stylesheet" href="src/dsv41-a5-flow.css">
+  <script defer src="data/dsv41-a5.js"></script>
+  <script defer src="src/dsv41-a5-qsli.js"></script>
+  <script defer src="src/dsv41-a5-flow.js"></script>
+  <script defer src="src/dsv41-a5-bench.js"></script>
+  <script defer src="src/dsv41-a5.js"></script>
+</head>
+<body>
+<header><a href="glm53_prefill_decode_operator_block_diagram.html?model=deepseek-v4.1-flash#operators">← LLM Analysis</a><nav aria-label="页面导航"><a href="#graph">模型组图</a><a href="#curves">Shape 曲线</a><a href="#hotspots">耗时清单</a><a href="#experts">MegaMoE</a><a href="#bench">单算子复测</a><a href="#qsli">QSLI</a><a href="#method">计算口径</a></nav></header>
+<main>
+  <div class="mast"><p class="kicker">ASCEND A5 &nbsp;/&nbsp; KERNEL PROFILING</p><h1>DeepSeek-V4.1-Flash <span>算子分析</span></h1><p class="lede">对照同一模型的两份单设备采集，沿计算图查看 Prefill 与 Decode 的热点、执行 shape 和资源利用率。</p></div>
+  <noscript>请启用 JavaScript 以查看交互图表和测点。</noscript>
+  <div class="toolbar"><div class="switch" aria-label="采集阶段"><button type="button" data-phase="prefill" aria-pressed="true">Prefill</button><button type="button" data-phase="decode" aria-pressed="false">Decode</button></div><label>MBU 带宽分母 <select id="bandwidth"><option value="4">850E · 4.0 TB/s</option><option value="1.4">850 · 1.4 TB/s</option></select></label></div>
+  <p id="phase-note" class="muted"></p>
+  <div class="stats" id="stats"></div><p id="finding" class="callout"></p>
+  <section id="graph"><h2>阶段执行路径与单层组图</h2><p>点击图中的算子名可查看该阶段的计时与签名。箭头表示张量依赖，多流执行时相邻环节可以重叠。</p><div id="flow" class="flow"></div><p id="flow-note" class="callout"></p></section>
+  <section id="curves"><h2>Shape 与算子利用率</h2><p>每个点代表相同 kernel 签名与 shape 的设备调用。M 是本卡张量行数。若图内包含补齐行，按 M 计算的算术和激活字节包含这些槽位，对有效 token 口径仅给出上界。权重按该投影每次冷读一次计入。曲线只连接其余维度、精度和布局一致的观测点。</p>
+    <div class="filters"><label>算子 <select id="op"></select></label><label>固定维度与类型 <select id="series"></select></label></div>
+    <div class="filters"><label>纵轴 <select id="axis"><option value="util">MFU / MBU (%)</option><option value="time">设备耗时 (μs)</option></select></label></div><div id="chart"></div><div id="legend" class="legend"></div><p id="shape-note" class="muted"></p>
+    <div class="scroll"><table><caption>当前曲线的测点</caption><thead><tr><th>M</th><th>调用数</th><th>均值 μs</th><th>P50 μs</th><th>P95 μs</th><th>Cube MFU</th><th>Vector MFU</th><th>逻辑 MBU</th><th>有效 GB/s</th></tr></thead><tbody id="samples"></tbody></table></div>
+    <details><summary>分子、shape 与原始百分比</summary><div id="details"></div></details>
+    <details id="padding" hidden><summary>Decode 主干 Q 投影 · 扣除图补齐后的 19 个 M</summary><p>FP8 K1280→N32768 的 191 次主干 forward 中，逐步核对映射展开、词嵌入查找与采样收集的行数 S，另用窗口索引与投影确认图行数 M。共 7640 次主干投影，排除 573 次草稿投影。S 仍可含占位符，按 S 计算的 MFU 是有效 token 上界。逻辑 MBU 仅按 S 替换激活与输出行数，每次调用仍冷读同一权重。</p><div class="scroll"><table><thead><tr><th>图 M</th><th>S × forward 次数</th><th>主干调用</th><th>Shape MFU</th><th>槽位 MFU 上界</th><th>Shape MBU</th><th>槽位逻辑 MBU</th></tr></thead><tbody id="pad-data"></tbody></table></div></details>
+  </section>
+  <section id="hotspots"><div class="row"><h2>设备耗时清单</h2><button id="download" type="button">下载分析数据 ↓</button></div><p>按阶段内累计设备耗时排序。利用率按有相应分子的签名用设备时间加权，星号表示只覆盖该类型的部分耗时。选择签名明细可查看分子、分母和计算条件。通用投影与逐元素算子可跨子层复用。</p><div class="filters"><label>计算环节 <select id="block"></select></label><label>筛选算子 <input id="search" type="search" placeholder="如 MegaMoE、MatMul"></label></div><p id="coverage" class="muted"></p><div class="scroll"><table><thead><tr><th>算子 / kernel</th><th>调用数</th><th>累计 ms</th><th>均值 μs</th><th>耗时占比</th><th>Cube</th><th>Vector</th><th>逻辑 MBU</th><th>签名</th></tr></thead><tbody id="hot"></tbody></table></div><button type="button" id="more">展开全部</button><details id="all-sigs" hidden><summary id="sig-title"></summary><div id="sig-list"></div></details></section>
+  <section id="experts"><h2>MegaMoE 的条件曲线</h2><p>融合 kernel 包含专家分发、共享与路由专家的矩阵计算及结果合并。下表使用对应 shape 的完整设备耗时，按均衡路由和冷读权重推算分子。实际每卡接收的专家行数、触达的权重和网络等待均会影响结果。</p><div class="filters"><label>专家签名 <select id="expert-variant"></select></label></div><div id="expert-chart"></div><div id="expert-legend" class="legend"></div><p id="expert-summary"></p><details><summary>按 M 查看条件估值和实测耗时</summary><div class="scroll"><table><thead><tr><th>M</th><th>调用</th><th>均值 μs</th><th>均衡专家行数</th><th>条件 Cube MFU</th><th>条件逻辑 MBU（原值）</th></tr></thead><tbody id="expert-points"></tbody></table></div></details></section>
+  <section id="bench"><h2>MXFP8 投影 · 单算子与在图对照</h2><p>在空闲 950DT_9582 上使用 r195 镜像复测两组投影。相同 M、K、N、输入精度和 scale 布局的历史采集点可叠加比较。带宽分母固定为实机 4.0 TB/s，计时取完整设备 kernel。</p>
+  <div class="filters"><label>投影 <select id="bench-proj"></select></label><label>指标 <select id="bench-axis"><option value="cube">Cube MFU (%)</option><option value="logical">逻辑 MBU (%)</option><option value="time">平均设备耗时 (μs)</option></select></label></div><div id="bench-chart"></div><div id="bench-legend" class="legend"></div><p id="bench-note" class="muted"></p><details><summary>逐 shape 复测值与在图对照</summary><div class="scroll"><table><thead><tr><th>M</th><th>样本</th><th>均值 μs</th><th>单算子 Cube</th><th>逻辑 MBU</th><th>硬件 MBU</th><th>在图 P · 所选指标</th><th>在图 D · 所选指标</th></tr></thead><tbody id="bench-table"></tbody></table></div></details></section>
+  <section id="hbm"><h2>物理 HBM 带宽 · 持续发射窗口</h2><p>使用驱动级 msprof 采样，将四个 HBM 控制器的读、写计数与该投影连续发射的设备窗口对齐，再按采样区间时长加权。窗口包含启动间隙，可用 kernel 时间占比查看。上方投影选择器同时控制此表。</p><p id="hbm-quality" class="muted"></p><div class="scroll"><table><thead><tr><th>M</th><th>读 GB/s</th><th>写 GB/s</th><th>窗口硬件 MBU</th><th>kernel 时间占比</th><th>窗口 ms</th><th>区间数</th></tr></thead><tbody id="hbm-data"></tbody></table></div></section>
+  <section id="normbench"><h2>RmsNorm · 单算子复测</h2><p id="norm-note"></p><div class="filters"><label>归一化维度 H <select id="norm-width"></select></label></div><div id="norm-chart"></div><div id="norm-legend" class="legend"></div><details><summary>各 M 的实测时间与估值</summary><div class="scroll"><table><thead><tr><th>M</th><th>调用</th><th>均值 μs</th><th>P50 μs</th><th>Vector 有用算术</th><th>逻辑 MBU</th><th>有效 GB/s</th></tr></thead><tbody id="norm-data"></tbody></table></div></details></section>
+  <section id="qsli"><h2>QSLI 单算子对照</h2><div id="qsli-content"></div></section>
+  <section id="sparse"><h2>稀疏注意力的工作量</h2><p>MQSMLA 的主干配置为 64 个 Q 头、head_dim 512。令 P 为各有效 query 实际选中的窗口 KV 行数与压缩 KV 行数之和，两次矩阵乘 QK 和 PV 合计 <strong>4 × 64 × 512 × P FLOP</strong>。当 M 一致时，不同上下文仍可能对应不同 P。</p><p>窗口缓存采用每行 544 B，压缩缓存采用每行 320 B，均含 scale。若 U、V 是一次调用内分别去重后的物理 KV 行数，冷读缓存分项为 <strong>544U + 320V 字节</strong>。完整 MBU 还需 Q、输出、索引和元数据。历史采集缺少逐 query 有效长度与索引值，曲线保留各签名的设备耗时。</p></section>
+  <section id="engram-io"><h2>Engram · 跨主机与设备的读写</h2><p>Prefill 的 46 次查表 kernel 均为 M=8192，平均 29.554 ms。每次读取 786,432 B 的 INT32 索引，写出 [196608,256] 的 BF16 结果，共计 3.433 GB/s。这两项占单卡 4 TB/s 的 <strong>0.0858%</strong>，仅覆盖已知设备端载荷。</p><p>设 U 为有效且去重的主机表行数。若表为 MXFP8、每 32 元素一个 E8M0 scale，则主机冷读为 264U B，所有槽均有效且互异时上限约 1.756 GB/s。若为 INT8 配 FP32 scale，则为 288U B。采集缺少索引值、表存储 dtype 和总线计数；Decode 的 382 次调用也缺少输出 shape。</p></section>
+  <section id="method"><h2>计算口径与证据</h2>
+    <div class="method"><article><h3>MFU · 有用算术</h3><p>Cube MFU = Σ(有用矩阵 FLOP ÷ 对应精度峰值) ÷ Σ完整 kernel 秒数。一次 FMA 计 2 FLOP。Vector 分列 BF16、FP32 的基本加减乘及规约，按各自峰值折算理想时间。融合核的两项共用完整分母，分别解读。</p><p>沿用参考页单设备 Cube BF16 / FP8 / HF32 的 432 / 865 / 216 TFLOP/s，Vector BF16 / FP32 的 54 / 27 TFLOP/s。逐项算式与条件见测点明细。</p></article>
+    <article><h3>MBU · 有效逻辑字节</h3><p>MBU = Σ每次调用的有效读写字节 ÷ (Σ完整 kernel 秒数 × 单设备峰值带宽)。张量按实际类型折算，冷读权重及量化 scale，融合中间量留在片上时不另计。GB/s、TB/s 用十进制。</p><p>逻辑 MBU 受缓存、重复读取、路由和实际 HBM 流量影响。依参考页约定，超过 100% 的估值仅保留在明细中。两份历史采集均未提供 HBM 读写计数，硬件 MBU 留空。</p></article>
+    <article><h3>采集与分母</h3><p id="capture-method"></p><p>全表以设备 Duration(us) 计时，阶段内各 kernel 占比之和为 100%。不同流可能重叠。单卡累计耗时不能直接换算整机 TTFT、TPOT 或吞吐。</p></article>
+    <article><h3>模型与运行配置</h3><p>Flash 配置含 40 层、隐藏维 5120、64 个注意力头，路由专家 384 个，每 token 选 6 个，专家中间维 2304。部分层启用 Engram，注意力按层选择窗口与压缩 KV 路径。</p><p>官方 A5 PD 配置可作为复测起点。采集元数据能证明的运行参数见阶段说明，模型默认值和部署示例不能代替采集配置。</p></article></div>
+    <h3>来源与复算</h3><ul id="sources"></ul></section>
+</main><footer>LLM Analysis &nbsp; / &nbsp; DeepSeek-V4.1-Flash · Ascend A5</footer>
+</body></html>

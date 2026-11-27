@@ -4,6 +4,10 @@
 
 在线页面：<https://dragondream-chen.github.io/LLM-Analysis/?model=deepseek-v4.1-flash#operators>
 
+## DeepSeek-V4.1-Flash · A5 算子实测
+
+[打开算子组图、MFU / MBU 与 shape 曲线](https://dragondream-chen.github.io/LLM-Analysis/deepseek-v41-a5.html) · [计量口径与复算](docs/dsv41-a5-profiling.md)
+
 ## 本机 msmodeling
 
 DeepSeek 的第四页提供独立的本地 TensorCast 面板，可执行固定 batch 的 P/D 仿真，

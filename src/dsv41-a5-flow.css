@@ -1,0 +1,68 @@
+.flow.dsv-flow {
+  display: block;
+}
+.dsv-flow .dsv-title {
+  margin: 22px 0 9px;
+  color: var(--ink);
+}
+.dsv-chain, .dsv-join {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+.dsv-node {
+  position: relative;
+  padding: 12px 14px;
+  background: white;
+  border: 1px solid var(--line);
+  border-left: 3px solid #35786c;
+  border-radius: 5px;
+}
+.dsv-node h4 {margin: 0 0 4px; font-size: .96rem; color: var(--ink);}
+.dsv-node p {margin: 0; color: var(--faint); line-height: 1.55; font-size: .86rem;}
+.dsv-chain > .dsv-node + .dsv-node::before {
+  content: "→";
+  position: absolute;
+  left: -20px;
+  top: calc(50% - 11px);
+  font-weight: bold;
+  color: var(--green);
+}
+.dsv-cache {border-left-color: #506da1;}
+.dsv-result {border-left-color: #b26139;}
+.dsv-kernels {display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px;}
+.dsv-flow .dsv-kernels button {
+  padding: 2px 6px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  border: 1px solid #c1d5cf;
+  border-radius: 3px;
+  background: #f4f8f6;
+  color: var(--green);
+  font: 500 .72rem/1.45 var(--mono);
+}
+.dsv-flow .dsv-kernels button:hover, .dsv-flow .dsv-kernels button:focus-visible {background: #dcece6;}
+.dsv-flow .dsv-kernels button::after {display: none;}
+.dsv-join {margin: 12px 0; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 42px; align-items: center;}
+.dsv-fan {display: grid; gap: 5px;}
+.dsv-fan .dsv-node::after {
+  content: "";
+  position: absolute;
+  right: -20px;
+  top: 50%;
+  width: 19px;
+  border-top: 1px solid #88a99e;
+}
+.dsv-fan {position: relative;}
+.dsv-fan::after {content: ""; position: absolute; right: -20px; top: 16%; bottom: 16%; border-right: 1px solid #88a99e;}
+.dsv-join > .dsv-node::before {content: "→"; position: absolute; left: -24px; top: calc(50% - 11px); color: var(--green);}
+@media (max-width: 800px) {
+  .dsv-chain {grid-auto-flow: row; gap: 14px;}
+  .dsv-chain > .dsv-node + .dsv-node::before {content: "↓"; left: 10px; top: -17px; font-size: 13px;}
+  .dsv-join {grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 28px;}
+  .dsv-fan::after {right: -13px;}
+  .dsv-fan .dsv-node::after {right: -13px; width: 12px;}
+  .dsv-join > .dsv-node::before {left: -17px;}
+}
