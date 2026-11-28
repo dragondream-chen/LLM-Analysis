@@ -9,15 +9,15 @@
 .nf-filters label {display:grid;gap:3px;min-width:0;font-size:.82rem;color:var(--faint);}
 .nf-filters select,.nf-filters input {width:100%;min-width:0;}
 .nf-scroll {overflow:auto;max-width:100%;border:1px solid var(--line);background:white;}
-.nf-table {min-width:1165px;table-layout:fixed;font-size:.83rem;line-height:1.36;}
+.nf-table {min-width:1110px;table-layout:fixed;font-size:.83rem;line-height:1.36;}
 .nf-table caption {padding:6px 9px;}
 .nf-table th,.nf-table td {border:1px solid #d3dfdb;padding:5px 6px;font-variant-numeric:tabular-nums;}
 .nf-table th {text-align:center!important;color:#334b55;}
 .nf-table thead tr:first-child th {background:#e1eae6;}
 .nf-table thead tr:nth-child(2) th {background:#edf3ef;font-size:.76rem;}
-.nf-col-module {width:6%;}.nf-col-name {width:13%;}.nf-col-shape {width:16.5%;}
+.nf-col-module {width:6%;}.nf-col-name {width:15%;}.nf-col-shape {width:19.5%;}
 .nf-col-count {width:4%;}.nf-col-mean {width:7.25%;}.nf-col-total {width:8.5%;}
-.nf-col-type {width:8%;}.nf-col-heat {width:6.25%;}.nf-col-rate {width:7.5%;}.nf-col-band {width:9.25%;}
+.nf-col-type {width:8%;}.nf-col-heat {width:7.5%;}.nf-col-rate {width:7.5%;}.nf-col-band {width:9.25%;}
 .nf-table tbody tr:hover {background:#f2f7f4;}
 .nf-module,.nf-name,.nf-shape,.nf-kind {text-align:left!important;white-space:normal;}
 .nf-module {font-size:.8rem;}
@@ -26,7 +26,7 @@
 .nf-name small {display:block;color:var(--faint);font-size:.73rem;}
 .nf-shape code {display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;font:11px/1.4 var(--mono);}
 .nf-kind {font:11px/1.36 var(--mono);}
-.nf-bar {display:block;border-radius:2px;background:linear-gradient(90deg,var(--bar-color) var(--bar-stop),transparent var(--bar-stop));padding:2px 3px;}
+.nf-bar {display:block;border-radius:2px;background:linear-gradient(90deg,#f5cc9a var(--bar-stop),transparent var(--bar-stop));padding:2px 3px;}
 .nf-tag {color:#904522!important;}
 .nf-more td {white-space:normal;text-align:left!important;background:#f3f8f5;padding:12px;}
 .nf-more p,.nf-more pre {margin:5px 0;}

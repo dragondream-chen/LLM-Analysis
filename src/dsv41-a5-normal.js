@@ -1,6 +1,6 @@
 /* [Role] Render a real representative forward for each capture phase.
  * [Invariants] Rows retain role, module and complete profiler signature. All
- * selected shares use full module/window denominators before visual filtering.
+ * window shares use the full window duration before visual filtering.
  * [Timeouts & Locks] One local data script. [Side-Effect Policy] Report DOM only.
  */
 (() => {
@@ -75,7 +75,7 @@
     const methods = [
       study().method?.selection, study().method?.scope,
       "同工况窗口 "+(c.ids||[]).map(n=>"#"+n).join("、")+"。每个窗口按设备调用的开始时间归档；分母为所有流上完整 kernel 时长之和，重叠执行的设备时间分别计入。",
-      "同一行固定模型角色、模块与完整 kernel 签名。单次均值为该行累计耗时除以该行调用数。模块热点与全窗热点分别用该模块和全窗口累计耗时作分母，筛选和折叠不改变分母。",
+      "同一行固定模型角色、模块与完整 kernel 签名。单次均值为该行累计耗时除以该行调用数。全窗热点为该行累计设备耗时占当前口径下整窗累计设备耗时的比例。筛选或折叠后仍沿用整窗分母。",
       "有分子的 Cube、Vector 和逻辑 MBU 按保留调用的总工作量及总设备时间计算。Vector 只计已定价基本算术；含图补齐行时，以张量 shape 计算的利用率可能高于有效 token 口径。逻辑 MBU 当前使用 "+bw+" TB/s。",
       "复测支持的异常在清洗口径下仅剔除对应调用。其余统计长尾和小样本待查项仍保留。点击算子名可比较该行的原始、清洗后以及同工况各窗口累计耗时中位数。",
       study().method?.types
@@ -84,9 +84,8 @@
     field("caption").textContent=(phase==="prefill"?"Prefill":"Decode")+" · 代表窗 #"+f.window_id
       +" · "+(mode()==="raw"?"原始调用":"忽略复测支持的异常")+" · MBU 分母 "+bw+" TB/s";
   }
-  function bar(value,color) {
+  function bar(value) {
     const n=elem("span",percent(value),"nf-bar");
-    n.style.setProperty("--bar-color",color);
     n.style.setProperty("--bar-stop",Math.min(100,Math.max(0,value || 0))+"%");
     return n;
   }
@@ -97,7 +96,7 @@
   }
   function extra(r) {
     const p=point(r), row=elem("tr",null,"nf-more"), td=elem("td");
-    td.colSpan=12; row.append(td);
+    td.colSpan=11; row.append(td);
     const heading=elem("strong",pretty(p)+" · "+role(r)+" · 签名 #"+r.sid);
     const sec=(x)=>number(x,0)+" 次";
     const work=elem("pre",r.name+"\n输入 ["+r.ins+"] "+r.it+" · "+r.ifmt
@@ -127,7 +126,6 @@
     if(!ready)return;
     const f=currentPhase(), m=mode();
     const ns=m+"_ns", calls=m+"_calls", winNs=f[ns];
-    const modules=new Map(f.modules.map(r=>[r.module,r]));
     const query=field("search").value.trim().toLowerCase();
     const mod=field("module").value, rol=field("role").value;
     const filtered=f.rows.filter(r=>{
@@ -136,8 +134,6 @@
         .some(v=>String(v).toLowerCase().includes(query));
     });
     filtered.sort((a,b)=>{
-      if(field("sort").value==="module" && a.module!==b.module)
-        return modules.get(b.module)[ns]-modules.get(a.module)[ns] || a.module.localeCompare(b.module);
       if(field("sort").value==="average")return (meanNs(b,m)||0)-(meanNs(a,m)||0) || a.sid-b.sid;
       return b[ns]-a[ns] || a.sid-b.sid;
     });
@@ -158,9 +154,7 @@
       const dims=cell(row,elem("code",shape(r)),"nf-shape");dims.title=shape(r);
       cell(row,number(r[calls],0));cell(row,usec(meanNs(r,m)));cell(row,usec(r[ns]));
       const typeCell=cell(row,types(r),"nf-kind"); typeCell.title=typeCounts(r.task_types)+" · "+typeCounts(r.core_types);
-      const moduleNs=modules.get(r.module)[ns];
-      cell(row,bar(moduleNs?100*r[ns]/moduleNs:null,"#b3d9ef"));
-      cell(row,bar(winNs?100*r[ns]/winNs:null,"#f5cc9a"));
+      cell(row,bar(winNs?100*r[ns]/winNs:null));
       const vals=rates(r,m);
       cell(row,percent(vals[0]));cell(row,percent(vals[1]));
       cell(row,vals[2]!=null && vals[2]>100 ? ">100 · 明细" : percent(vals[2]));

@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="src/dsv41-a5.css">
   <link rel="stylesheet" href="src/dsv41-a5-flow.css">
   <link rel="stylesheet" href="src/dsv41-a5-forward.css">
-  <link rel="stylesheet" href="src/dsv41-a5-normal.css">
+  <link rel="stylesheet" href="src/dsv41-a5-normal.css?v=e6b1c87f47">
   <script defer src="data/dsv41-a5.js"></script>
   <script defer src="src/dsv41-a5-qsli.js"></script>
   <script defer src="src/dsv41-a5-flow.js"></script>
@@ -16,7 +16,7 @@
   <script defer src="src/dsv41-a5.js"></script>
   <script defer src="src/dsv41-a5-forward.js"></script>
   <script defer src="src/dsv41-a5-trends.js"></script>
-  <script defer src="src/dsv41-a5-normal.js"></script>
+  <script defer src="src/dsv41-a5-normal.js?v=1695f1c82c"></script>
 </head>
 <body>
 <header><a href="glm53_prefill_decode_operator_block_diagram.html?model=deepseek-v4.1-flash#operators">← LLM Analysis</a><nav aria-label="页面导航"><a href="#graph">模型组图</a><a href="#normal-forward">典型 forward 耗时表</a><a href="#curves">Shape 曲线</a><a href="#forward-compare">逐 forward 对比</a><a href="#forward-calls">调用明细</a><a href="#hotspots">耗时清单</a><a href="#experts">MegaMoE</a><a href="#bench">单算子复测</a><a href="#qsli">QSLI</a><a href="#method">计算口径</a></nav></header>
@@ -28,7 +28,7 @@
   <div class="stats" id="stats"></div><p id="finding" class="callout"></p>
   <section id="graph"><h2>阶段执行路径与单层组图</h2><p>点击图中的算子名可查看该阶段的计时与签名。箭头表示张量依赖，多流执行时相邻环节可以重叠。</p><div id="flow" class="flow"></div><p id="flow-note" class="callout"></p></section>
 <section id="normal-forward" aria-labelledby="nf-heading">
-  <div class="row"><h2 id="nf-heading">正常 forward 的算子耗时表</h2><a class="nf-download" href="data/dsv41-forward/normal-forward.xlsx" download>下载 Excel 工作簿 ↓</a></div>
+  <div class="row"><h2 id="nf-heading">正常 forward 的算子耗时表</h2><a class="nf-download" href="data/dsv41-forward/normal-forward.xlsx?v=49aa1716e7" download>下载 Excel 工作簿 ↓</a></div>
   <p id="nf-context" class="muted" aria-live="polite">正在准备代表窗口数据…</p>
   <div id="nf-view" hidden>
     <div class="nf-stats" id="nf-stats"></div>
@@ -38,19 +38,19 @@
       <label>模块 <select id="nf-module"></select></label>
       <label>角色 <select id="nf-role"></select></label>
       <label>查找算子或 shape <input id="nf-search" type="search" placeholder="如 RmsNorm、8192,5120"></label>
-      <label>排序 <select id="nf-sort"><option value="heat">全窗热点降序</option><option value="module">模块内热点降序</option><option value="average">单次均值降序</option></select></label>
+      <label>排序 <select id="nf-sort"><option value="heat">全窗热点降序</option><option value="average">单次均值降序</option></select></label>
     </div>
     <p class="muted" id="nf-count" aria-live="polite"></p>
     <div class="nf-scroll" tabindex="0" role="region" aria-label="算子耗时与利用率表，可横向滚动">
       <table class="nf-table">
         <caption id="nf-caption"></caption>
-        <colgroup><col class="nf-col-module"><col class="nf-col-name"><col class="nf-col-shape"><col class="nf-col-count"><col class="nf-col-mean"><col class="nf-col-total"><col class="nf-col-type"><col class="nf-col-heat"><col class="nf-col-heat"><col class="nf-col-rate"><col class="nf-col-rate"><col class="nf-col-band"></colgroup>
+        <colgroup><col class="nf-col-module"><col class="nf-col-name"><col class="nf-col-shape"><col class="nf-col-count"><col class="nf-col-mean"><col class="nf-col-total"><col class="nf-col-type"><col class="nf-col-heat"><col class="nf-col-rate"><col class="nf-col-rate"><col class="nf-col-band"></colgroup>
         <thead><tr>
           <th rowspan="2" scope="col">模块</th><th rowspan="2" scope="col">算子名 / 角色</th><th rowspan="2" scope="col">输入 shape</th>
           <th colspan="3" scope="colgroup">代表窗设备耗时</th><th rowspan="2" scope="col">算子类型</th>
-          <th colspan="2" scope="colgroup">热点统计</th><th colspan="3" scope="colgroup">当前利用率</th>
+          <th rowspan="2" scope="col">全窗热点</th><th colspan="3" scope="colgroup">当前利用率</th>
         </tr><tr><th scope="col">调用数</th><th scope="col">单次均值 μs</th><th scope="col">累计 μs</th>
-          <th scope="col">模块热点</th><th scope="col">全窗热点</th><th scope="col">Cube MFU</th><th scope="col">Vector</th><th scope="col">逻辑 MBU</th></tr></thead>
+          <th scope="col">Cube MFU</th><th scope="col">Vector</th><th scope="col">逻辑 MBU</th></tr></thead>
         <tbody id="nf-rows"></tbody>
       </table>
     </div>
