@@ -73,6 +73,9 @@ function showPhase() {
   choices("expert-variant",variants.map(op=>[op,label(c.hotspots.find(h=>meta(h.op).raw===op).op)]),$("expert-variant").value);
   $("all-sigs").hidden=true;
   showGraph(); showSeries(); showHot(); showExperts(); showPadding();
+  window.dsv41Forward?.setPhase(phase);
+  window.dsv41Trends?.setPhase(phase);
+  window.dsv41Normal?.setPhase(phase);
 }
 function showSeries() {
   const points=rows().filter(p=>p.op===$("op").value && Number.isFinite(p.m));
@@ -195,7 +198,7 @@ function showHot() {
 choices("block",[["all","全部环节"],...Object.entries(stages).map(([k,[t]])=>[k,t])],"all");
 for(const b of document.querySelectorAll("[data-phase]")) b.onclick=()=>{phase=b.dataset.phase;expanded=false;showPhase();};
 $("op").onchange=showSeries; $("series").onchange=()=>{showPoints();}; $("axis").onchange=showPoints;
-$("bandwidth").onchange=()=>{showPoints();showExperts();showHot();showPadding();$("all-sigs").hidden=true;}; $("expert-variant").onchange=showExperts;
+$("bandwidth").onchange=()=>{window.dsv41Forward?.setBandwidth(bw());window.dsv41Trends?.setBandwidth(bw());window.dsv41Normal?.setBandwidth(bw());showPoints();showExperts();showHot();showPadding();$("all-sigs").hidden=true;}; $("expert-variant").onchange=showExperts;
 $("block").onchange=$("search").oninput=()=>{expanded=false;showHot();};
 $("more").onclick=()=>{expanded=!expanded;showHot();};
 $("download").onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(dataset)],{type:"application/json"}));const a=element("a");a.href=url;a.download="deepseek-v41-a5.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};

@@ -7,14 +7,19 @@
   <title>DeepSeek-V4.1-Flash · A5 算子分析</title>
   <link rel="stylesheet" href="src/dsv41-a5.css">
   <link rel="stylesheet" href="src/dsv41-a5-flow.css">
+  <link rel="stylesheet" href="src/dsv41-a5-forward.css">
+  <link rel="stylesheet" href="src/dsv41-a5-normal.css">
   <script defer src="data/dsv41-a5.js"></script>
   <script defer src="src/dsv41-a5-qsli.js"></script>
   <script defer src="src/dsv41-a5-flow.js"></script>
   <script defer src="src/dsv41-a5-bench.js"></script>
   <script defer src="src/dsv41-a5.js"></script>
+  <script defer src="src/dsv41-a5-forward.js"></script>
+  <script defer src="src/dsv41-a5-trends.js"></script>
+  <script defer src="src/dsv41-a5-normal.js"></script>
 </head>
 <body>
-<header><a href="glm53_prefill_decode_operator_block_diagram.html?model=deepseek-v4.1-flash#operators">← LLM Analysis</a><nav aria-label="页面导航"><a href="#graph">模型组图</a><a href="#curves">Shape 曲线</a><a href="#hotspots">耗时清单</a><a href="#experts">MegaMoE</a><a href="#bench">单算子复测</a><a href="#qsli">QSLI</a><a href="#method">计算口径</a></nav></header>
+<header><a href="glm53_prefill_decode_operator_block_diagram.html?model=deepseek-v4.1-flash#operators">← LLM Analysis</a><nav aria-label="页面导航"><a href="#graph">模型组图</a><a href="#normal-forward">典型 forward 耗时表</a><a href="#curves">Shape 曲线</a><a href="#forward-compare">逐 forward 对比</a><a href="#forward-calls">调用明细</a><a href="#hotspots">耗时清单</a><a href="#experts">MegaMoE</a><a href="#bench">单算子复测</a><a href="#qsli">QSLI</a><a href="#method">计算口径</a></nav></header>
 <main>
   <div class="mast"><p class="kicker">ASCEND A5 &nbsp;/&nbsp; KERNEL PROFILING</p><h1>DeepSeek-V4.1-Flash <span>算子分析</span></h1><p class="lede">对照同一模型的两份单设备采集，沿计算图查看 Prefill 与 Decode 的热点、执行 shape 和资源利用率。</p></div>
   <noscript>请启用 JavaScript 以查看交互图表和测点。</noscript>
@@ -22,6 +27,38 @@
   <p id="phase-note" class="muted"></p>
   <div class="stats" id="stats"></div><p id="finding" class="callout"></p>
   <section id="graph"><h2>阶段执行路径与单层组图</h2><p>点击图中的算子名可查看该阶段的计时与签名。箭头表示张量依赖，多流执行时相邻环节可以重叠。</p><div id="flow" class="flow"></div><p id="flow-note" class="callout"></p></section>
+<section id="normal-forward" aria-labelledby="nf-heading">
+  <div class="row"><h2 id="nf-heading">正常 forward 的算子耗时表</h2><a class="nf-download" href="data/dsv41-forward/normal-forward.xlsx" download>下载 Excel 工作簿 ↓</a></div>
+  <p id="nf-context" class="muted" aria-live="polite">正在准备代表窗口数据…</p>
+  <div id="nf-view" hidden>
+    <div class="nf-stats" id="nf-stats"></div>
+    <div class="nf-filters">
+      <label>阶段 <select id="nf-phase"><option value="prefill">Prefill</option><option value="decode">Decode</option></select></label>
+      <label>耗时口径 <select id="nf-mode"><option value="clean">忽略复测支持的异常</option><option value="raw">保留原始调用</option></select></label>
+      <label>模块 <select id="nf-module"></select></label>
+      <label>角色 <select id="nf-role"></select></label>
+      <label>查找算子或 shape <input id="nf-search" type="search" placeholder="如 RmsNorm、8192,5120"></label>
+      <label>排序 <select id="nf-sort"><option value="heat">全窗热点降序</option><option value="module">模块内热点降序</option><option value="average">单次均值降序</option></select></label>
+    </div>
+    <p class="muted" id="nf-count" aria-live="polite"></p>
+    <div class="nf-scroll" tabindex="0" role="region" aria-label="算子耗时与利用率表，可横向滚动">
+      <table class="nf-table">
+        <caption id="nf-caption"></caption>
+        <colgroup><col class="nf-col-module"><col class="nf-col-name"><col class="nf-col-shape"><col class="nf-col-count"><col class="nf-col-mean"><col class="nf-col-total"><col class="nf-col-type"><col class="nf-col-heat"><col class="nf-col-heat"><col class="nf-col-rate"><col class="nf-col-rate"><col class="nf-col-band"></colgroup>
+        <thead><tr>
+          <th rowspan="2" scope="col">模块</th><th rowspan="2" scope="col">算子名 / 角色</th><th rowspan="2" scope="col">输入 shape</th>
+          <th colspan="3" scope="colgroup">代表窗设备耗时</th><th rowspan="2" scope="col">算子类型</th>
+          <th colspan="2" scope="colgroup">热点统计</th><th colspan="3" scope="colgroup">当前利用率</th>
+        </tr><tr><th scope="col">调用数</th><th scope="col">单次均值 μs</th><th scope="col">累计 μs</th>
+          <th scope="col">模块热点</th><th scope="col">全窗热点</th><th scope="col">Cube MFU</th><th scope="col">Vector</th><th scope="col">逻辑 MBU</th></tr></thead>
+        <tbody id="nf-rows"></tbody>
+      </table>
+    </div>
+    <div class="nf-actions"><button type="button" id="nf-all">查看全部</button></div>
+    <details><summary>选窗、热点分母与同工况对照</summary><div id="nf-method"></div></details>
+  </div>
+</section>
+
   <section id="curves"><h2>Shape 与算子利用率</h2><p>每个点代表相同 kernel 签名与 shape 的设备调用。M 是本卡张量行数。若图内包含补齐行，按 M 计算的算术和激活字节包含这些槽位，对有效 token 口径仅给出上界。权重按该投影每次冷读一次计入。曲线只连接其余维度、精度和布局一致的观测点。</p>
     <div class="filters"><label>算子 <select id="op"></select></label><label>固定维度与类型 <select id="series"></select></label></div>
     <div class="filters"><label>纵轴 <select id="axis"><option value="util">MFU / MBU (%)</option><option value="time">设备耗时 (μs)</option></select></label></div><div id="chart"></div><div id="legend" class="legend"></div><p id="shape-note" class="muted"></p>
@@ -29,6 +66,37 @@
     <details><summary>分子、shape 与原始百分比</summary><div id="details"></div></details>
     <details id="padding" hidden><summary>Decode 主干 Q 投影 · 扣除图补齐后的 19 个 M</summary><p>FP8 K1280→N32768 的 191 次主干 forward 中，逐步核对映射展开、词嵌入查找与采样收集的行数 S，另用窗口索引与投影确认图行数 M。共 7640 次主干投影，排除 573 次草稿投影。S 仍可含占位符，按 S 计算的 MFU 是有效 token 上界。逻辑 MBU 仅按 S 替换激活与输出行数，每次调用仍冷读同一权重。</p><div class="scroll"><table><thead><tr><th>图 M</th><th>S × forward 次数</th><th>主干调用</th><th>Shape MFU</th><th>槽位 MFU 上界</th><th>Shape MBU</th><th>槽位逻辑 MBU</th></tr></thead><tbody id="pad-data"></tbody></table></div></details>
   </section>
+  <section id="forward-compare" aria-labelledby="fwt-title">
+    <h2 id="fwt-title">同一算子在各次 forward 的表现</h2>
+    <p>固定签名后，每个点对应一个采集窗口内该签名的全部调用。横向比较各窗口的平均耗时或利用率，点击测点可查看该窗口的逐次调用。顶部的 Prefill / Decode 与带宽选择同时作用于此图。</p>
+    <div class="filters"><label>算子 <select id="fwt-op"></select></label><label>输入 / 签名 <select id="fwt-sig"></select></label><label>指标 <select id="fwt-metric"></select></label></div>
+    <p id="fwt-note" role="status" class="muted"></p><div id="fwt-plot"></div>
+    <details><summary>逐窗口数值与原始调用入口</summary><div class="scroll"><table><thead><tr><th>窗口</th><th>原始调用数</th><th>排除数</th><th>原始值</th><th>忽略异常后</th><th>最慢一次 μs</th></tr></thead><tbody id="fwt-body"></tbody></table></div></details>
+  </section>
+<section id="forward-calls" aria-labelledby="forward-heading">
+  <h2 id="forward-heading">逐 forward 调用明细</h2>
+  <p>从采集窗口定位一次设备调用。可按模型角色、算子和完整签名筛选，查看各次耗时、对应 shape 的利用率与独立复测。</p>
+  <div class="fw-controls">
+    <label>采集阶段<select id="fw-phase"><option value="prefill">Prefill</option><option value="decode">Decode</option></select></label>
+    <label>Forward 窗口<select id="fw-window"></select></label>
+    <label>模型角色<select id="fw-role"></select></label>
+    <label>算子<select id="fw-op"></select></label>
+    <label class="fw-wide">精确 shape 与类型<select id="fw-sig"></select></label>
+    <label>异常处理<select id="fw-mode"><option value="clean">忽略已标记异常</option><option value="raw">保留原始调用</option></select></label>
+    <label>设备带宽分母<select id="fw-bw"><option value="4">4.0 TB/s</option><option value="1.4">1.4 TB/s</option></select></label>
+  </div>
+  <p id="fw-window-note" class="muted"></p>
+  <p id="fw-status" role="status">正在准备窗口索引…</p>
+  <div id="fw-results" hidden>
+    <div class="scroll"><table><caption>当前筛选范围的原始与剔除后统计</caption><thead><tr><th>口径</th><th>可用调用</th><th>排除数</th><th>累计设备 ms</th><th>均值 μs</th><th>P50 μs</th><th>P95 μs</th></tr></thead><tbody id="fw-summary"></tbody></table></div>
+    <p id="fw-weight-note" class="muted"></p>
+    <div id="fw-weight-table" class="scroll" hidden><table><caption>同一算子在本窗口内的累计工作量与利用率</caption><thead><tr><th>口径</th><th>分项</th><th>可定价 / 调用</th><th>已覆盖设备 μs</th><th>时间覆盖</th><th>合计理想 μs</th><th>加权利用率</th></tr></thead><tbody id="fw-weights"></tbody></table></div>
+    <div class="fw-pager"><label>调用排序 <select id="fw-sort"><option value="start">按开始时间</option><option value="slow">按耗时降序</option></select></label><div><button id="fw-prev" type="button">上一页</button> <span id="fw-page"></span> <button id="fw-next" type="button">下一页</button></div></div>
+    <div class="scroll fw-scroll"><table><caption>点击调用编号查看输入输出、计算口径及同形复测</caption><thead><tr><th>调用</th><th>模型角色</th><th>算子</th><th>窗口内开始 μs</th><th>耗时 μs</th><th>Cube %</th><th>Vector %</th><th>逻辑 MBU %</th><th>复测均值 μs</th><th>状态</th></tr></thead><tbody id="fw-events"></tbody></table></div>
+    <article id="fw-detail" class="fw-detail" aria-live="polite"></article>
+    <details id="fw-method"><summary>窗口边界、异常判据与利用率口径</summary><div id="fw-method-text"></div></details>
+  </div>
+</section>
   <section id="hotspots"><div class="row"><h2>设备耗时清单</h2><button id="download" type="button">下载分析数据 ↓</button></div><p>按阶段内累计设备耗时排序。利用率按有相应分子的签名用设备时间加权，星号表示只覆盖该类型的部分耗时。选择签名明细可查看分子、分母和计算条件。通用投影与逐元素算子可跨子层复用。</p><div class="filters"><label>计算环节 <select id="block"></select></label><label>筛选算子 <input id="search" type="search" placeholder="如 MegaMoE、MatMul"></label></div><p id="coverage" class="muted"></p><div class="scroll"><table><thead><tr><th>算子 / kernel</th><th>调用数</th><th>累计 ms</th><th>均值 μs</th><th>耗时占比</th><th>Cube</th><th>Vector</th><th>逻辑 MBU</th><th>签名</th></tr></thead><tbody id="hot"></tbody></table></div><button type="button" id="more">展开全部</button><details id="all-sigs" hidden><summary id="sig-title"></summary><div id="sig-list"></div></details></section>
   <section id="experts"><h2>MegaMoE 的条件曲线</h2><p>融合 kernel 包含专家分发、共享与路由专家的矩阵计算及结果合并。下表使用对应 shape 的完整设备耗时，按均衡路由和冷读权重推算分子。实际每卡接收的专家行数、触达的权重和网络等待均会影响结果。</p><div class="filters"><label>专家签名 <select id="expert-variant"></select></label></div><div id="expert-chart"></div><div id="expert-legend" class="legend"></div><p id="expert-summary"></p><details><summary>按 M 查看条件估值和实测耗时</summary><div class="scroll"><table><thead><tr><th>M</th><th>调用</th><th>均值 μs</th><th>均衡专家行数</th><th>条件 Cube MFU</th><th>条件逻辑 MBU（原值）</th></tr></thead><tbody id="expert-points"></tbody></table></div></details></section>
   <section id="bench"><h2>MXFP8 投影 · 单算子与在图对照</h2><p>在空闲 950DT_9582 上使用 r195 镜像复测两组投影。相同 M、K、N、输入精度和 scale 布局的历史采集点可叠加比较。带宽分母固定为实机 4.0 TB/s，计时取完整设备 kernel。</p>

@@ -6,7 +6,7 @@
 
 ## DeepSeek-V4.1-Flash · A5 算子实测
 
-[打开算子组图、MFU / MBU 与 shape 曲线](https://dragondream-chen.github.io/LLM-Analysis/deepseek-v41-a5.html) · [计量口径与复算](docs/dsv41-a5-profiling.md)
+[打开算子组图、MFU / MBU 与 shape 曲线](https://dragondream-chen.github.io/LLM-Analysis/deepseek-v41-a5.html) · [典型 forward 耗时表与 Excel](https://dragondream-chen.github.io/LLM-Analysis/deepseek-v41-a5.html#normal-forward) · [逐 forward 的算子调用与长尾](https://dragondream-chen.github.io/LLM-Analysis/deepseek-v41-a5.html#forward-calls) · [计量口径与复算](docs/dsv41-a5-profiling.md)
 
 ## 本机 msmodeling
 

@@ -62,6 +62,40 @@ Prefill 的大块投影把同一组权重摊到更多行上。M 从 128 升到 8
 
 **RmsNorm** 在另一台空闲 950DT_9582 的同版 r195 上，复测 H=512 和 5120，分别取 6 个 M。H=5120、M=8192 时，单算子均值 51.35 μs，Vector 有用算术估值 12.10%，逻辑 MBU 81.70%。同形状 Prefill 的 989 次调用中，P50 为 51.94 μs，P95 为 57.82 μs，最大值为 31.81 ms，均值达 731.82 μs。典型调用接近独立复测，均值的差距主要体现在耗时分布的长尾。根因尚未定位。[RmsNorm 原始样本](../data/dsv41-a5-rmsnorm.json) · [复测脚本](../scripts/dsv41_a5/bench_rmsnorm.py)
 
+## 逐 forward 算子耗时与利用率
+
+两份采集分别记录了 Prefill 的 23 个窗口、37,262 次设备调用，以及 Decode 的 191 个窗口、304,785 次设备调用。Prefill 首个准备标记之前的 10 次调用单列为窗口 0。每次调用都保留原始 CSV 行序号、stream、相对开始时间、完整设备耗时、签名、模型角色和归属依据。3,946 个签名与原始报告逐一核对了次数和累计纳秒数。[逐次调用](../deepseek-v41-a5.html#forward-calls) · [同签名跨窗口比较](../deepseek-v41-a5.html#forward-compare)
+
+Prefill 按输入准备标记分窗。通过 SQLite 将设备任务匹配到对应的 host launch 或框架 connection，再用同线程上的注意力、MoE 和 replay scope 核对模型角色。Decode 按映射展开标记分窗，以采样收集位置、同流图 ID 和成对的 HcPre / HcPost 锚点识别主干与草稿。层号表示该子段内的执行顺序。侧流上缺乏归属证据的任务保留在其开始时所在的窗口。Decode 有 8 次任务跨入下一窗口，均只计一次。最后一个窗口以采集末尾为止。
+
+同一签名沿用原报告的逐次工作量、精度峰值与逻辑读写字节，把分母换成本次 kernel 的设备时长。汇总一个算子的多次调用时，Cube、Vector 和逻辑 MBU 各按有相应分子的调用计算，分子与设备时长均求和，另列耗时覆盖率。补齐行、权重冷读、实际路由等条件与原签名一致。缺少工作量的融合核保留实测耗时；历史 trace 缺少单次 HBM 控制器字节。一个 forward 可包含多个请求，多流 kernel 的时长也可能重叠。
+
+**长尾判定。** 每个阶段按精确签名，在所有原始调用上计算中位数和 MAD。超过 `max(4 × P50, P50 + 6 × 1.4826 × MAD, P50 + 20 μs)` 的样本标为长尾。3–7 次样本只提示复查，至少 8 次才考虑剔除。还须同时满足同签名 r195 独测 P50 与历史 P50 相差在 2 倍以内，本次时长超过独测 P95 的 4 倍，且超过独测 P95 至少 20 μs。表中保留原始统计，剔除长尾的视图只扣除有复测支持的调用。
+
+| 阶段 | 原始调用 | 长尾或小样本待查 | 有独测支持的可剔除调用 | 可剔除设备耗时 |
+| --- | ---: | ---: | ---: | ---: |
+| Prefill | 37,262 | 196 | 22 | 673.33 ms |
+| Decode | 304,785 | 927 | 102 | 131.53 ms |
+
+Prefill 窗口 1 的 `RmsNorm [8192,5120]` 有 43 次调用。原始均值 657.263 μs，剔除 1 次后其余 42 次均值 52.482 μs，同形独测均值 51.35 μs。Decode 窗口 66 的一个草稿 MegaMoE 签名有 3 次调用，其中一次耗时 520,638.597 μs；缺少可匹配的专家路由、通信和独测证据，这次耗时计入两种口径。本次异常核对复用已有 r195 单设备实测，共匹配 22 个历史签名。
+
+窗口归属、原始调用留存和算子复测分别参考 MindIE 技能目录收录的两个分析工作流。[Ascend profiling analysis](https://github.com/pisceskkk/vllm-ascend-skills/blob/4e7417c3d88847a17ba6d61d6a9b748ad8e0bbc3/skills/ascend-profiling-analysis/SKILL.md) · [CANN 算子 profiling](https://gitcode.com/cann/cannbot-skills/blob/5891c39619a56716b6f73a335ed7709560bb2da8/ops/ops-profiling/SKILL.md)
+
+
+## 正常 forward 的算子耗时表
+
+“正常”采用典型工作负载的实测窗口。先要求窗口左右均有标记，再按主干、Prefill replay、草稿各自的 Q 投影（K=1280、N=32768）执行行数 M 分组。在每阶段窗口数最多的组中，选出清洗后累计 kernel 时长最接近组中位数的真实窗口。每个阶段保留了该窗的全部算子及未知归属项；不能匹配独测的长尾照常计入。相同投影行数下，实际 KV 长度、路由和缓存命中仍可能不同。[网页耗时表](../deepseek-v41-a5.html#normal-forward) · [Excel 工作簿](../data/dsv41-forward/normal-forward.xlsx)
+
+| 阶段 | 代表窗 | 投影执行行数 M | 同工况窗 | 原始 → 保留调用 | 累计设备耗时（原始 → 清洗后） | 两个起始标记间隔 |
+| --- | ---: | --- | ---: | ---: | ---: | ---: |
+| Prefill | 14 | 主干 8192，replay 256 | 14 | 1616 → 1615 | 564.611 → 533.079 ms | 439.745 ms |
+| Decode | 86 | 主干 384，草稿 320 | 87 | 1569 → 1568 | 66.956 → 65.586 ms | 60.241 ms |
+
+每行按模型角色、模块和精确签名分组。单次均值、P50 和 P95 使用该行在代表窗内的保留调用；单窗累计为这些调用的设备耗时之和。同工况 P50 对每个窗口分别求和，再跨窗取中位数，该签名在某窗缺席时计零。模块热点和全窗热点分别以对应模块或整窗的同口径累计耗时为分母。不同流可并行，累计耗时可以大于标记间隔。两者描述的都是该 rank 的批执行，单个在线请求的延迟需要服务侧时间戳。
+
+主干 MegaMoE 在 Prefill 第 14 窗执行 20 次，累计 172.937 ms，占全窗保留设备时长的 32.44%；在 Decode 第 86 窗执行 40 次，累计 25.910 ms，占 39.51%。Prefill 的两次 Engram 主机侧读取与反量化共 60.879 ms；Decode 同类两次共 2.587 ms。投影行数、模块角色及是否包含 replay 或草稿均可在逐次明细中核对。
+
+
 ## 复算
 
 在仓库根目录使用 Python 3.11 或更高版本。将 `<capture-root>` 替换为两份原始采集的共同上级目录，其中包含各自的 `ASCEND_PROFILER_OUTPUT`、profiler 元数据和设备信息。前四条命令的 JSON 为本地中间文件。
@@ -72,6 +106,12 @@ python scripts/dsv41_a5/derive_metrics.py aggregates.json metrics.json
 python scripts/dsv41_a5/megamoe_scenarios.py balanced aggregates.json megamoe.json
 python scripts/dsv41_a5/decode_projection_slots.py "<capture-root>" slots.json
 python scripts/build_dsv41_a5.py metrics.json megamoe.json slots.json data/dsv41-a5.js
+python scripts/dsv41_a5/build_forward_ledger.py "<capture-root>" data/dsv41-a5.js data/dsv41-forward
+python scripts/dsv41_a5/build_forward_audit.py "<capture-root>" data data/dsv41-forward/anomalies.js
+node scripts/dsv41_a5/build_forward_trends.cjs
+node tests/dsv41-a5-forward.test.cjs
+python scripts/dsv41_a5/build_normal_forward.py "<capture-root>" data data/dsv41-forward/normal.js
+node tests/dsv41-a5-normal.test.cjs
 ```
 
 有本地专家实际接收行数时，`megamoe_scenarios.py routes --help` 提供按实际直方图重算的参数。QSLI 原始采样时长、输入条件、源文件校验值在 [QSLI 数据](../data/dsv41-a5-qsli.json)。报告按组累计完整设备时间计算 MFU，同时单列延迟中位数。
