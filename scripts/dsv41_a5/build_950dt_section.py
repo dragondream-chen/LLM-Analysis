@@ -132,6 +132,11 @@ def render(data):
     chunks = ['<article class="dt-report"><header><div><h1>950DT · 满层 EP8 实测</h1>',
               '<p>DeepSeek-V4.1-Flash　·　40 层主干　·　DP8 / EP8　·　TP1</p></div>',
               '<a href="deepseek-v41-a5.html#normal-forward">查看正常 forward 的算子明细 ↗</a></header>']
+    chunks.append('<section class="dt-block"><h2>11 月 30 日 · 指定镜像 r148 实测</h2>'
+                  '<p>两台 8 卡 950DT，CANN 9.3。P、D 各五档服务并发，共 1,848 个请求。'
+                  '查看八卡实际 forward、各阶段 Top16 和单算子逐 shape 的 MFU、MBU。</p>'
+                  '<a href="reports/dsv41-950dt-r148/index.html">打开最新四步实测报告与数据 ↗</a></section>'
+                  '<details><summary>历史采集与 r195 独测（用于回溯）</summary>')
     chunks.append('<section class="dt-block"><h2>一次 forward 的 40 层耗时</h2>'
                   '<p class="dt-note">每个 rank 独立取第一层 HcPre 开始到第 40 层 HcPost 结束的设备时间差，每轮取八卡最大值，再按 shape 统计。'
                   f'区间含主干层间等待，排除前后处理、草稿和采样。共对齐 {coverage["decode"]} 个 Decode、{coverage["prefill"]} 个 Prefill forward。</p><div class="dt-grid">')
@@ -172,7 +177,7 @@ def render(data):
     chunks.append('<a href="data/dsv41-950dt-ep8.json" download>下载八卡逐窗、热点与独测原始样本</a><a href="data/dsv41-a5-projections.json" download>既有 12 种 M 的投影 MFU / MBU</a>')
     for item in data.get("links", []):
         chunks.append(f'<a href="{escape(item["href"],quote=True)}">{escape(item["text"])}</a>')
-    chunks.append('</footer></article>')
+    chunks.append('</footer></details></article>')
     return "\n".join(chunks)
 
 
