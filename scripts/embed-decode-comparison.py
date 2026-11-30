@@ -45,23 +45,9 @@ else:
     assert html.count(marker) == 1
     html = html.replace(marker, block+'\n'+marker, 1)
 
-if 'id="comparison-tab"' not in html:
-    marker = '4 · 纯 P / 纯 D 仿真</button>'
-    assert html.count(marker) == 1
-    html = html.replace(marker, marker+'<button id="comparison-tab" type="button" role="tab" aria-controls="comparison-page" aria-selected="false" data-page="comparison" title="GLM-5.3-Flash 六曲线成果">5 · 850 / 850E 对比</button>', 1)
-
-edits = [
-    ("if(!['operators','cache','weights','performance'].includes(id))", "if(!['operators','cache','weights','performance','comparison'].includes(id))"),
-    (" document.getElementById('operator-controls').hidden=id!=='operators';", " document.getElementById('operator-controls').hidden=id!=='operators';\n document.getElementById('comparison-page').hidden=id!=='comparison';"),
-    (" document.getElementById('ds41-controls').hidden=!selected;", " document.getElementById('comparison-tab').disabled=selected;\n document.getElementById('ds41-controls').hidden=!selected;"),
-    (" const selected=selectedModel==='deepseek-v4.1-flash';document.getElementById('ds41-root').hidden=!selected;", " const selected=selectedModel==='deepseek-v4.1-flash';\n if(selected&&page==='comparison'){showPage('performance');return;}\n document.getElementById('ds41-root').hidden=!selected;"),
-    ("+' · 算子 / KV cache / 显存 / PD 仿真';showPage(location.hash.slice(1)||'operators',false);", "+' · 算子 / KV cache / 显存 / PD 仿真 / 六曲线对比';\n  const requestedPage=location.hash.slice(1)||'operators',page=selectedModel!=='glm53'&&requestedPage==='comparison'?'performance':requestedPage;\n  showPage(page,page!==requestedPage);"),
-]
-for old, new in edits:
-    if new not in html:
-        assert html.count(old) == 1, old
-        html = html.replace(old, new, 1)
-html = html.replace('GLM-5.3-Flash · 算子 / KV cache / 显存 / PD 仿真</title>', 'GLM-5.3-Flash · 算子 / KV cache / 显存 / PD 仿真 / 六曲线对比</title>')
+# The shared model router owns the tabs and chooses the active model's panel.
+# Rebuilding GLM curves only refreshes the GLM section and its data/assets.
+assert 'id="comparison-tab"' in html and 'id="comparison-page"' in html
 
 data = json.loads((root / 'data/decode-comparison-b28.json').read_text(encoding='utf-8'))
 assert len(data['series']) == 6
