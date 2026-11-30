@@ -1,4 +1,4 @@
-"""Plot complete r148 eight-rank Decode iteration periods by actual scheduled batch."""
+"""Plot complete r148 rank-0 Decode iteration periods by rank-0 scheduled batch."""
 import argparse
 import csv
 import json
@@ -22,13 +22,13 @@ def main():
     for w in windows:
         assert len(w["rank_batch"]) == len(w["rank_start_ns"]) == len(w["rank_next_start_ns"]) == 8
         assert sum(w["rank_batch"]) == w["global_B"]
-        duration = (max(w["rank_next_start_ns"]) - max(w["rank_start_ns"])) / 1e6
-        assert duration == w["iteration_ms"] and duration > 0
-        groups[w["global_B"]].append(duration)
+        duration = (w["rank_next_start_ns"][0] - w["rank_start_ns"][0]) / 1e6
+        assert duration > 0
+        groups[w["rank_batch"][0]].append(duration)
     batches = sorted(groups)
     with (args.report / "decode-itl-batch.csv").open("w", encoding="utf-8-sig", newline="") as f:
         out = csv.writer(f, lineterminator="\n")
-        out.writerow(["global_batch","iterations","min_ms_per_iteration","p50_ms_per_iteration","max_ms_per_iteration"])
+        out.writerow(["rank0_batch","iterations","min_ms_per_iteration","p50_ms_per_iteration","max_ms_per_iteration"])
         for b in batches:
             out.writerow([b,len(groups[b]),min(groups[b]),median(groups[b]),max(groups[b])])
     fonts = {f.name for f in font_manager.fontManager.ttflist}
@@ -40,15 +40,15 @@ def main():
                    label="单轮实测" if i==0 else None,zorder=2)
     ax.plot(batches,[median(groups[b]) for b in batches],color="#006d73",marker="o",
             markersize=4,linewidth=1.6,label="同 batch 的 P50",zorder=3)
-    ax.set_title("Decode 整轮迭代耗时",loc="left",fontweight="bold")
+    ax.set_title("Decode 单卡整轮迭代耗时",loc="left",fontweight="bold")
     ax.set_ylabel("ITL（ms/轮）")
-    ax.set_xlabel("本轮全局 batch（8 个 rank 的实际请求数之和）")
-    ax.set_xticks([8,12,16,20,24,28,32,35])
+    ax.set_xlabel("本轮 rank 0 实际请求数")
+    ax.set_xticks(batches)
     ax.grid(axis="y",color="#dce6e7")
     ax.spines[["top","right"]].set_visible(False)
     ax.legend(loc="upper left",frameon=False)
     svg=args.report/"decode-itl-batch.svg"
-    fig.savefig(svg,metadata={"Date":None,"Title":"Decode 整轮迭代耗时随实际 batch 的变化"})
+    fig.savefig(svg,metadata={"Date":None,"Title":"Decode 单卡整轮迭代耗时随实际 batch 的变化"})
     svg.write_bytes(("\n".join(line.rstrip() for line in svg.read_text(encoding="utf8").splitlines())+"\n").encode("utf8"))
     if args.preview:fig.savefig(args.preview,dpi=145)
     plt.close(fig)

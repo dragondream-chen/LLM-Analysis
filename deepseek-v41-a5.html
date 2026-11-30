@@ -28,7 +28,7 @@
   <div class="stats" id="stats"></div><p id="finding" class="callout"></p>
   <section id="graph"><h2>阶段执行路径与单层组图</h2><p>点击图中的算子名可查看该阶段的计时与签名。箭头表示张量依赖，多流执行时相邻环节可以重叠。</p><div id="flow" class="flow"></div><p id="flow-note" class="callout"></p></section>
 <section id="normal-forward" aria-labelledby="nf-heading">
-  <div id="decode-service-itl"><h2>Decode 整轮迭代耗时随实际 batch 的变化</h2><img src="reports/dsv41-950dt-r148/decode-itl-batch.svg" alt="52 个纯 Decode 轮次的实测 ITL，实际全局 batch 为 8 至 35。" width="800" height="390" style="display:block;width:100%;max-width:800px;height:auto"><p>ITL 取相邻两轮 Decode 输入准备开始时刻之差，每轮取八卡中最晚的设备起点，单位 ms/轮。计时覆盖主干、DSpark 草稿、校验及轮间等待。横轴是本轮八个 rank 的实际请求总数。 <a href="reports/dsv41-950dt-r148/index.html#decode-itl">查看 r148 服务实测报告</a></p></div>
+  <div id="decode-service-itl"><h2>Decode 单卡实际 batch 与整轮迭代耗时</h2><img src="reports/dsv41-950dt-r148/decode-itl-batch.svg" alt="rank 0 的 52 个纯 Decode 轮次，单卡实际 batch 为 1 至 5。" width="800" height="390" style="display:block;width:100%;max-width:800px;height:auto"><p>固定观测 rank 0。横轴为本轮该卡实际请求数，ITL 取这张卡相邻两轮输入准备起点之差（ms/轮），包含主干、草稿、校验及轮间等待。 <a href="reports/dsv41-950dt-r148/index.html#decode-itl">查看 r148 服务实测报告</a> · <a href="reports/dsv41-950dt-r148/index.html#card-forward">查看单卡 Prefill / Decode 主干曲线</a></p></div>
   <div class="row"><h2 id="nf-heading">正常 forward 的算子耗时表</h2><a class="nf-download" href="data/dsv41-forward/normal-forward.xlsx?v=49aa1716e7" download>下载 Excel 工作簿 ↓</a></div>
   <p id="nf-context" class="muted" aria-live="polite">正在准备代表窗口数据…</p>
   <div id="nf-view" hidden>
