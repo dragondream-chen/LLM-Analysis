@@ -132,13 +132,14 @@ def render(data):
     chunks = ['<article class="dt-report"><header><div><h1>950DT · 满层 EP8 实测</h1>',
               '<p>DeepSeek-V4.1-Flash　·　40 层主干　·　DP8 / EP8　·　TP1</p></div>',
               '<a href="deepseek-v41-a5.html#normal-forward">查看正常 forward 的算子明细 ↗</a></header>']
-    chunks.append('<section class="dt-block"><h2>11 月 30 日 · 指定镜像 r148 实测</h2>'
+    chunks.append('<section class="dt-block"><h2>11 月 30 日 · CANN 9.3 r207 · 950DT 满层 EP8</h2><p>单卡 Decode 目标 batch 1–128，Prefill 覆盖 8192-token chunk 边界。205 个完整单卡 forward，P/D 代表窗 Top 16 全部完成同符号复测。</p><a href="reports/dsv41-950dt-r207/index.html#service">TTFT 与服务端 ITL 曲线</a> · <a href="reports/dsv41-950dt-r207/index.html#forward">满层曲线与正常 forward Top 16</a> · <a href="reports/dsv41-950dt-r207/index.html#operators">单算子耗时、MFU 和 MBU</a> · <a href="reports/dsv41-950dt-r207/r207-operators.xlsx">下载 Excel</a></section>')
+    chunks.append('<section class="dt-block"><h2>11 月 30 日 · 历史镜像 r148 实测</h2>'
                   '<p>两台 8 卡 950DT，CANN 9.3。P、D 各五档服务并发，共 1,848 个请求。'
                   '查看八卡实际 forward、各阶段 Top16 和单算子逐 shape 的 MFU、MBU。</p>'
                   '<h3>Decode 单卡实际 batch 与整轮迭代耗时</h3>'
                   '<img src="reports/dsv41-950dt-r148/decode-itl-batch.svg" alt="rank 0 的 52 个纯 Decode 轮次，单卡实际 batch 为 1 至 5。" width="800" height="390" style="display:block;width:100%;max-width:800px;height:auto">'
                   '<p class="dt-note">固定观测 rank 0。横轴为本轮该卡实际请求数，ITL 取这张卡相邻两轮输入准备起点之差（ms/轮），包含主干、草稿、校验及轮间等待。</p>'
-                  '<a href="reports/dsv41-950dt-r148/index.html">打开最新四步实测报告与数据 ↗</a> · <a href="reports/dsv41-950dt-r148/index.html#card-forward">单卡 Prefill / Decode 主干曲线</a></section>'
+                  '<a href="reports/dsv41-950dt-r148/index.html">打开 r148 历史报告与数据 ↗</a> · <a href="reports/dsv41-950dt-r148/index.html#card-forward">单卡 Prefill / Decode 主干曲线</a></section>'
                   '<details><summary>历史采集与 r195 独测（用于回溯）</summary>')
     chunks.append('<section class="dt-block"><h2>一次 forward 的 40 层耗时</h2>'
                   '<p class="dt-note">每个 rank 独立取第一层 HcPre 开始到第 40 层 HcPost 结束的设备时间差，每轮取八卡最大值，再按 shape 统计。'
