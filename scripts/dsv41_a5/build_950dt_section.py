@@ -135,9 +135,9 @@ def render(data):
     chunks.append('<section class="dt-block"><h2>11 月 30 日 · 指定镜像 r148 实测</h2>'
                   '<p>两台 8 卡 950DT，CANN 9.3。P、D 各五档服务并发，共 1,848 个请求。'
                   '查看八卡实际 forward、各阶段 Top16 和单算子逐 shape 的 MFU、MBU。</p>'
-                  '<h3>Decode 整体 ITL 随并发的变化</h3>'
-                  '<img src="reports/dsv41-950dt-r148/decode-itl-batch.svg" alt="Decode 整体 ITL 随客户端总并发的实测曲线。上图为逐请求 TPOT，下图为相邻流式输出包间隔，均含 P50 和 P95。" width="800" height="650" style="display:block;width:100%;max-width:800px;height:auto">'
-                  '<p class="dt-note">每请求输入 1024、输出 64 token，DSpark 5。上图按请求计算（最后输出时刻 − 首次输出时刻）/ 63，再取分位数；下图对全部相邻输出包的间隔取分位数。一个包可携带多个 token。横轴是客户端总并发，每次模型 forward 实际处理的请求数随调度变化。</p>'
+                  '<h3>Decode 整轮迭代耗时随实际 batch 的变化</h3>'
+                  '<img src="reports/dsv41-950dt-r148/decode-itl-batch.svg" alt="52 个纯 Decode 轮次的实测 ITL，实际全局 batch 为 8 至 35。" width="800" height="390" style="display:block;width:100%;max-width:800px;height:auto">'
+                  '<p class="dt-note">ITL 取相邻两轮 Decode 输入准备开始时刻之差，每轮取八卡中最晚的设备起点，单位 ms/轮。计时覆盖主干、DSpark 草稿、校验及轮间等待。横轴是本轮八个 rank 的实际请求总数。</p>'
                   '<a href="reports/dsv41-950dt-r148/index.html">打开最新四步实测报告与数据 ↗</a></section>'
                   '<details><summary>历史采集与 r195 独测（用于回溯）</summary>')
     chunks.append('<section class="dt-block"><h2>一次 forward 的 40 层耗时</h2>'
