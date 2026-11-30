@@ -132,7 +132,7 @@ def render(data):
     chunks = ['<article class="dt-report"><header><div><h1>950DT · 满层 EP8 实测</h1>',
               '<p>DeepSeek-V4.1-Flash　·　40 层主干　·　DP8 / EP8　·　TP1</p></div>',
               '<a href="deepseek-v41-a5.html#normal-forward">查看正常 forward 的算子明细 ↗</a></header>']
-    chunks.append('<section class="dt-block"><h2>11 月 30 日 · CANN 9.3 r207 · 950DT 满层 EP8</h2><p>单卡 Decode 目标 batch 1–128，Prefill 覆盖 8192-token chunk 边界。205 个完整单卡 forward，P/D 代表窗 Top 16 全部完成同符号复测。</p><a href="reports/dsv41-950dt-r207/index.html#service">TTFT 与服务端 ITL 曲线</a> · <a href="reports/dsv41-950dt-r207/index.html#forward">满层曲线与正常 forward Top 16</a> · <a href="reports/dsv41-950dt-r207/index.html#operators">单算子耗时、MFU 和 MBU</a> · <a href="reports/dsv41-950dt-r207/r207-operators.xlsx">下载 Excel</a></section>')
+    chunks.append('<section class="dt-block"><h2>11 月 30 日 · CANN 9.3 r207 · 950DT 满层 EP8</h2><p>单卡 Decode 11 档，覆盖 1–128 并实测 85、86 两个边界点。18 组 Prefill 服务实测；590 个完整单卡 forward，代表窗 32 条中 32 条匹配同符号独立重放。</p><a href="reports/dsv41-950dt-r207/index.html#service">TTFT 与服务端 ITL 曲线</a> · <a href="reports/dsv41-950dt-r207/index.html#forward">满层曲线与正常 forward Top 16</a> · <a href="reports/dsv41-950dt-r207/index.html#operators">单算子耗时、MFU 和 MBU</a> · <a href="reports/dsv41-950dt-r207/r207-operators.xlsx">下载 Excel</a></section>')
     chunks.append('<section class="dt-block"><h2>11 月 30 日 · 历史镜像 r148 实测</h2>'
                   '<p>两台 8 卡 950DT，CANN 9.3。P、D 各五档服务并发，共 1,848 个请求。'
                   '查看八卡实际 forward、各阶段 Top16 和单算子逐 shape 的 MFU、MBU。</p>'
