@@ -1,0 +1,44 @@
+{
+  "80": {
+    "steady": 30,
+    "steady_graph": 30,
+    "all_windows": 32,
+    "all_graph": 32
+  },
+  "84": {
+    "steady": 29,
+    "steady_graph": 29,
+    "all_windows": 31,
+    "all_graph": 31
+  },
+  "86": {
+    "steady": 29,
+    "steady_graph": 29,
+    "all_windows": 31,
+    "all_graph": 31
+  },
+  "96": {
+    "steady": 29,
+    "steady_graph": 29,
+    "all_windows": 31,
+    "all_graph": 31
+  },
+  "100": {
+    "steady": 30,
+    "steady_graph": 30,
+    "all_windows": 32,
+    "all_graph": 32
+  },
+  "110": {
+    "steady": 29,
+    "steady_graph": 29,
+    "all_windows": 31,
+    "all_graph": 31
+  },
+  "128": {
+    "steady": 29,
+    "steady_graph": 29,
+    "all_windows": 31,
+    "all_graph": 31
+  }
+}
